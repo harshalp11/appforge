@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Items</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EFF6F3;
+    --surface: #FFFFFF;
+    --ink: #10241E;
+    --ink-soft: #6B7B76;
+    --accent: #2F6F4E;
+    --accent-soft: #E4EFE8;
+    --warm: #F2A65A;
+    --warm-soft: #FBEBD9;
+    --line: #DCE6E1;
+    --danger: #C15B4A;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 48px 20px 80px;
+  }
+
+  .wrap { max-width: 640px; margin: 0 auto; }
+
+  header { margin-bottom: 28px; }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 2.2rem;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+    text-transform: capitalize;
+  }
+
+  .subtitle { color: var(--ink-soft); font-size: 0.95rem; margin: 0; }
+
+  .progress-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+  .progress-track { flex: 1; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; width: 0%; }
+  .progress-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.76rem; color: var(--ink-soft); white-space: nowrap; }
+
+  .add-form {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 26px;
+    display: grid;
+    gap: 12px;
+  }
+
+  .field-row { display: flex; flex-direction: column; gap: 5px; }
+
+  .field-row label {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    text-transform: capitalize;
+  }
+
+  .field-row input, .field-row textarea {
+    padding: 12px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .field-row input:focus, .field-row textarea:focus { border-color: var(--accent); }
+
+  .checkbox-row { flex-direction: row; align-items: center; gap: 8px; }
+  .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+  .checkbox-row label { text-transform: none; }
+
+  .add-btn {
+    padding: 13px 20px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+    justify-self: start;
+  }
+
+  .add-btn:hover { background: #275c40; }
+  .add-btn:active { transform: scale(0.97); }
+  .add-btn:focus-visible, .field-row input:focus-visible, .field-row textarea:focus-visible,
+  .toggle-btn:focus-visible, .icon-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .item-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+  .item {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .item.removing { opacity: 0; transform: translateX(8px); }
+  .item.complete { opacity: 0.7; }
+
+  .toggle-btn {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid var(--accent);
+    background: var(--surface);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-top: 2px;
+    transition: background 0.15s ease;
+  }
+
+  .toggle-btn.done { background: var(--accent); }
+  .toggle-btn svg { width: 14px; height: 14px; overflow: visible; }
+  .toggle-btn svg path {
+    fill: none; stroke: white; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 20; stroke-dashoffset: 20;
+  }
+  .toggle-btn.done svg path { animation: draw-check 0.32s ease forwards; }
+  @keyframes draw-check { to { stroke-dashoffset: 0; } }
+
+  .item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+  .item-primary {
+    font-size: 1rem;
+    font-weight: 500;
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .item.complete .item-primary { color: var(--ink-soft); text-decoration: line-through; }
+
+  .item-field {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .item-field .field-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: #9DAAA6;
+    margin-right: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent;
+    color: var(--ink-soft); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .icon-btn:hover { background: var(--warm-soft); color: var(--danger); }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--ink-soft); }
+  .empty-state .mark { font-family: 'Fraunces', serif; font-size: 1.3rem; color: var(--ink); margin: 0 0 6px; }
+  .empty-state p { margin: 0; font-size: 0.92rem; }
+
+  .load-state { text-align: center; padding: 60px 20px; color: var(--ink-soft); font-size: 0.92rem; }
+
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: white; padding: 12px 20px; border-radius: 10px; font-size: 0.88rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--danger); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1 id="pageTitle">My Items</h1>
+    <p class="subtitle" id="pageSubtitle">Add something, check it off when it's done.</p>
+    <div class="progress-row" id="progressRow" style="display:none;">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-label" id="progressLabel"></span>
+    </div>
+  </header>
+
+  <form class="add-form" id="addForm"></form>
+
+  <div class="load-state" id="loadState">Loading...</div>
+  <ul class="item-list" id="itemList"></ul>
+  <div class="empty-state" id="emptyState" style="display:none;">
+    <p class="mark">Nothing here yet</p>
+    <p>Add your first item above to get started.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /*
+   * Generic schema-driven UI. Reads the running app's own OpenAPI schema
+   * (FastAPI publishes this automatically at /openapi.json) to figure out
+   * what fields the entity has, then builds the add-form and list
+   * dynamically — no entity name, field name, or field type is hardcoded.
+   * Works for any Coder-generated app that exposes a standard
+   * GET/POST/{id}-PATCH/{id}-DELETE resource, not just a todo list.
+   */
+
+  const toast = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(message, isError = false) {
+    toast.textContent = message;
+    toast.classList.toggle('error', isError);
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+  }
+
+  function checkmarkSVG() {
+    return '<svg viewBox="0 0 14 14"><path d="M2 7L5.5 10.5L12 3"/></svg>';
+  }
+
+  let config = null; // resolved API shape, filled in by discoverAPI()
+
+  async function discoverAPI() {
+    const res = await fetch('/openapi.json');
+    if (!res.ok) throw new Error('no openapi schema');
+    const spec = await res.json();
+
+    // Find a path that supports both GET (list) and POST (create) —
+    // that's the collection endpoint, whatever the entity is called.
+    let collectionPath = null;
+    for (const [path, methods] of Object.entries(spec.paths || {})) {
+      if (methods.get && methods.post && !path.includes('{')) {
+        collectionPath = path;
+        break;
+      }
+    }
+    if (!collectionPath) throw new Error('no collection endpoint found');
+
+    const postSchemaRef = spec.paths[collectionPath].post
+      ?.requestBody?.content?.['application/json']?.schema?.['$ref'];
+    const createSchemaName = postSchemaRef ? postSchemaRef.split('/').pop() : null;
+    const createSchema = createSchemaName ? spec.components.schemas[createSchemaName] : null;
+
+    // Find the read/response schema to know the full field list for display
+    const getResponseRef = spec.paths[collectionPath].get
+      ?.responses?.['200']?.content?.['application/json']?.schema?.items?.['$ref'];
+    const readSchemaName = getResponseRef ? getResponseRef.split('/').pop() : null;
+    const readSchema = readSchemaName ? spec.components.schemas[readSchemaName] : createSchema;
+
+    const entityName = collectionPath.replace(/\//g, '') || 'item';
+
+    const createFields = createSchema
+      ? Object.entries(createSchema.properties || {}).map(([name, def]) => ({
+          name, type: def.type || 'string', format: def.format
+        }))
+      : [{ name: 'title', type: 'string' }];
+
+    const allFields = readSchema
+      ? Object.entries(readSchema.properties || {}).map(([name, def]) => ({
+          name, type: def.type || 'string', format: def.format
+        }))
+      : createFields;
+
+    const boolField = allFields.find(f => f.type === 'boolean');
+    const primaryField = createFields.find(f => f.type === 'string') || createFields[0];
+
+    config = { collectionPath, entityName, createFields, allFields, boolField, primaryField };
+  }
+
+  function renderHeader() {
+    const label = config.entityName.charAt(0).toUpperCase() + config.entityName.slice(1);
+    document.getElementById('pageTitle').textContent = `My ${label}`;
+    document.getElementById('pageSubtitle').textContent = config.boolField
+      ? 'Add something, check it off when it\'s done.'
+      : 'Add and manage your items below.';
+    if (config.boolField) {
+      document.getElementById('progressRow').style.display = 'flex';
+    }
+  }
+
+  function renderForm() {
+    const form = document.getElementById('addForm');
+    form.innerHTML = '';
+    config.createFields.forEach(field => {
+      const row = document.createElement('div');
+      const isBool = field.type === 'boolean';
+      row.className = 'field-row' + (isBool ? ' checkbox-row' : '');
+
+      const label = document.createElement('label');
+      label.textContent = field.name.replace(/_/g, ' ');
+      label.htmlFor = `field-${field.name}`;
+
+      let input;
+      if (isBool) {
+        input = document.createElement('input');
+        input.type = 'checkbox';
+        row.appendChild(input);
+        row.appendChild(label);
+      } else {
+        input = document.createElement('input');
+        input.type = field.format === 'date' ? 'date' : (field.type === 'integer' || field.type === 'number' ? 'number' : 'text');
+        input.placeholder = field.name === config.primaryField.name ? `What's the ${field.name}?` : '';
+        row.appendChild(label);
+        row.appendChild(input);
+      }
+      input.id = `field-${field.name}`;
+      input.dataset.fieldName = field.name;
+      input.dataset.fieldType = field.type;
+      if (field.name === config.primaryField.name) input.required = true;
+      form.appendChild(row);
+    });
+
+    const btn = document.createElement('button');
+    btn.type = 'submit';
+    btn.className = 'add-btn';
+    btn.textContent = 'Add';
+    form.appendChild(btn);
+
+    form.addEventListener('submit', handleAdd);
+  }
+
+  function renderProgress(items) {
+    if (!config.boolField) return;
+    const total = items.length;
+    const done = items.filter(i => i[config.boolField.name]).length;
+    document.getElementById('progressFill').style.width = total ? `${(done / total) * 100}%` : '0%';
+    document.getElementById('progressLabel').textContent = total ? `${done} of ${total} done` : 'Nothing yet';
+  }
+
+  function itemNode(item) {
+    const li = document.createElement('li');
+    const isDone = config.boolField ? !!item[config.boolField.name] : false;
+    li.className = 'item' + (isDone ? ' complete' : '');
+    li.dataset.id = item.id;
+
+    const secondaryFields = config.allFields.filter(f =>
+      f.name !== 'id' && f.name !== config.primaryField.name &&
+      (!config.boolField || f.name !== config.boolField.name)
+    );
+
+    li.innerHTML = `
+      ${config.boolField ? `
+        <button class="toggle-btn ${isDone ? 'done' : ''}" aria-label="${isDone ? 'Mark as not done' : 'Mark as done'}" aria-pressed="${isDone}">
+          ${checkmarkSVG()}
+        </button>
+      ` : ''}
+      <div class="item-body">
+        <p class="item-primary"></p>
+        ${secondaryFields.map(f => `<p class="item-field" data-field="${f.name}"><span class="field-label">${f.name.replace(/_/g, ' ')}</span><span class="field-value"></span></p>`).join('')}
+      </div>
+      <div class="item-actions">
+        <button class="icon-btn delete-btn" aria-label="Delete item">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4.5h4V6M6 6l.5 10h7L14 6"/></svg>
+        </button>
+      </div>
+    `;
+
+    li.querySelector('.item-primary').textContent = item[config.primaryField.name] ?? '';
+    secondaryFields.forEach(f => {
+      const el = li.querySelector(`.item-field[data-field="${f.name}"] .field-value`);
+      if (el) el.textContent = (item[f.name] ?? '—') || '—';
+    });
+
+    if (config.boolField) {
+      li.querySelector('.toggle-btn').addEventListener('click', () => toggleItem(item));
+    }
+    li.querySelector('.delete-btn').addEventListener('click', () => deleteItem(item, li));
+
+    return li;
+  }
+
+  function render(items) {
+    document.getElementById('loadState').style.display = 'none';
+    const list = document.getElementById('itemList');
+    const empty = document.getElementById('emptyState');
+    list.innerHTML = '';
+    if (!items.length) {
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      items.forEach(i => list.appendChild(itemNode(i)));
+    }
+    renderProgress(items);
+  }
+
+  async function loadItems() {
+    try {
+      const res = await fetch(config.collectionPath);
+      if (!res.ok) throw new Error('load failed');
+      render(await res.json());
+    } catch (err) {
+      showToast("Couldn't load your items. Check that the server is running.", true);
+    }
+  }
+
+  async function handleAdd(e) {
+    e.preventDefault();
+    const form = e.target;
+    const payload = {};
+    config.createFields.forEach(field => {
+      const el = document.getElementById(`field-${field.name}`);
+      if (field.type === 'boolean') {
+        payload[field.name] = el.checked;
+      } else if (field.type === 'integer' || field.type === 'number') {
+        if (el.value !== '') payload[field.name] = Number(el.value);
+      } else if (el.value !== '') {
+        payload[field.name] = el.value;
+      }
+    });
+    if (!payload[config.primaryField.name]) return;
+
+    try {
+      const res = await fetch(config.collectionPath, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('create failed');
+      form.reset();
+      showToast('Added');
+      loadItems();
+    } catch (err) {
+      showToast("Couldn't add that. Try again.", true);
+    }
+  }
+
+  async function toggleItem(item) {
+    try {
+      const res = await fetch(`${config.collectionPath}/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [config.boolField.name]: !item[config.boolField.name] })
+      });
+      if (!res.ok) throw new Error('update failed');
+      loadItems();
+    } catch (err) {
+      showToast("Couldn't update that.", true);
+    }
+  }
+
+  async function deleteItem(item, node) {
+    node.classList.add('removing');
+    try {
+      const res = await fetch(`${config.collectionPath}/${item.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('delete failed');
+      showToast('Deleted');
+      setTimeout(loadItems, 180);
+    } catch (err) {
+      node.classList.remove('removing');
+      showToast("Couldn't delete that.", true);
+    }
+  }
+
+  async function init() {
+    try {
+      await discoverAPI();
+      renderHeader();
+      renderForm();
+      await loadItems();
+    } catch (err) {
+      document.getElementById('loadState').textContent =
+        "Couldn't figure out how to talk to this app's API. Make sure it's running.";
+    }
+  }
+
+  init();
+</script>
+
+</body>
+</html>

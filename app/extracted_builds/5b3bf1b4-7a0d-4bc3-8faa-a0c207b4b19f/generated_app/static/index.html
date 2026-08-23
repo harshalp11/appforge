@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        #tasks {
+            list-style-type: none;
+            padding: 0;
+        }
+        .task {
+            margin: 10px 0;
+        }
+        .task input[type="checkbox"] {
+            margin-right: 10px;
+        }
+        .task button {
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Todo List</h1>
+    <input id="new-task" placeholder="Add new task" />
+    <button onclick="addTask()">Add</button>
+    <ul id="tasks"></ul>
+
+    <script>
+        async function fetchTasks() {
+            const response = await fetch('/tasks');
+            const tasks = await response.json();
+            tasks.forEach(task => renderTask(task));
+        }
+
+        function renderTask(task) {
+            const tasksList = document.getElementById('tasks');
+            const taskElement = document.createElement('li');
+            taskElement.className = 'task';
+            taskElement.innerHTML = `
+                <input type="checkbox" id="task-${task.id}" ${task.done ? 'checked' : ''}>
+                <label for="task-${task.id}">${task.name}</label>
+                <button onclick="toggleTask(${task.id})">Toggle</button>
+                <button onclick="deleteTask(${task.id})">Delete</button>
+            `;
+            tasksList.appendChild(taskElement);
+        }
+
+        function addTask() {
+            const taskName = document.getElementById('new-task').value.trim();
+            if (taskName) {
+                fetch('/tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: taskName })
+                }).then(fetchTasks);
+                document.getElementById('new-task').value = '';
+            }
+        }
+
+        function toggleTask(id) {
+            fetch(`/tasks/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' }
+            }).then(fetchTasks);
+        }
+
+        function deleteTask(id) {
+            fetch(`/tasks/${id}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            }).then(fetchTasks);
+        }
+
+        fetchTasks();
+    </script>
+</body>
+</html>

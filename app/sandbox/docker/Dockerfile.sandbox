@@ -1,0 +1,21 @@
+# Minimal image for running a GENERATED app's code, not AppForge itself.
+# Kept intentionally lean — the generated app's own dependencies get
+# installed at container start time (see runner.py), since we don't know
+# in advance what a generated app will need.
+
+FROM python:3.11-slim
+
+WORKDIR /generated_app
+
+# Common deps every Session-3-scope generated app needs.
+# NOTE: this list is a stand-in until the Architect agent starts
+# outputting its own requirements.txt per build (Session 5+ scope).
+RUN pip install --no-cache-dir fastapi uvicorn sqlalchemy pydantic
+
+# Actual generated files get copied in at build time by runner.py,
+# not baked in here — this Dockerfile is a template, reused per build.
+COPY . .
+
+EXPOSE 9000
+
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "9000"]
