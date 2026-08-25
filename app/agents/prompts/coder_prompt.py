@@ -1,11 +1,9 @@
 """
-Prompt builders for the Coder agent - Stage 2 (generalized).
+Prompt builder for the Coder agent - Stage 2+ (deterministic models.py).
 
-Replaces the old static, todo-only CODER_FILE_PROMPTS dict with
-functions that build a prompt dynamically from whatever entity/fields
-the Architect produced. Also explicitly warns against known bug
-classes discovered during manual testing - baking known fixes into
-the prompt so fewer builds need the Fixer at all.
+models.py is no longer LLM-generated - only main.py still needs a
+prompt, and it now receives the REAL generated models.py content as
+ground truth, instead of guessing what interface models.py exposes.
 """
 
 
@@ -16,7 +14,7 @@ def _fields_description(fields: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def build_main_py_prompt(architecture: dict) -> str:
+def build_main_py_prompt(architecture: dict, models_py_content: str) -> str:
     entity = architecture["entity_name"]
     collection = architecture["collection_path"]
     fields_desc = _fields_description(architecture["fields"])
@@ -27,65 +25,46 @@ Write a complete FastAPI app for a {entity} backend.
 Fields:
 {fields_desc}
 
+Here is the EXACT, REAL content of models.py that already exists.
+You MUST import only from this file, using only the names it actually
+defines - do not guess or invent names that aren't here:
+
+--- models.py ---
+{models_py_content}
+--- end models.py ---
+
 Requirements:
 - GET /{collection} - list all {collection}
 - POST /{collection} - create a new {entity.lower()}
 - PATCH /{collection}/{{{{id}}}} - update a {entity.lower()} (any field)
 - DELETE /{collection}/{{{{id}}}} - delete a {entity.lower()}
-- Import ONLY the {entity} model and get_db from models.py (assume
-  models.py exists and defines just these two things - the {entity}
-  SQLAlchemy model and get_db).
+- Import ONLY the {entity} model and get_db from models.py - these are
+  the only two names defined there. Do NOT import engine or Base from
+  models.py in your route logic unless you need create_all (see below).
 - Define your Pydantic request/response schema classes (e.g.
-  {entity}Create, {entity}Update) DIRECTLY in this main.py file -
-  do NOT import them from models.py. models.py only contains the
-  SQLAlchemy model and get_db, nothing else.
+  {entity}Create, {entity}Update) DIRECTLY in this main.py file - do
+  NOT import them from models.py, they do not exist there.
 - If you define any Pydantic schema classes, you MUST include
   "from pydantic import BaseModel" at the top of this file.
 - After creating the FastAPI app instance, you MUST call
   Base.metadata.create_all(bind=engine) - import Base and engine from
-  models.py. Do not skip this step; the database tables will not exist
-  without it.
-- Do NOT use response_model=SomeModel where SomeModel is the raw
-  SQLAlchemy model (e.g. response_model={entity}) - this causes a
-  runtime error. Either omit response_model entirely, or define a
-  separate Pydantic schema class for it.
+  models.py for this ONE purpose. Do not skip this step.
+-  Do NOT use the response_model parameter on ANY endpoint decorator,
+  in any form whatsoever - not response_model={entity}, not
+  response_model=List[{entity}], not response_model=list[{entity}],
+  nothing. Omit response_model entirely from every single route. Just
+  return the SQLAlchemy object(s) directly (a single object, or a list
+  from a query) - FastAPI will serialize them automatically without it.
 - Use plain imports only (e.g. "from models import X") - never relative
   imports ("from .models import X") and never package-qualified imports
   ("from generated_app.models import X"). All files run flat in the
   same directory.
+- - Do NOT call .from_orm() on any Pydantic model to convert a database
+  object - this requires special config in this environment and will
+  crash. Instead, simply return the SQLAlchemy object(s) directly from
+  each endpoint (e.g. "return db_note" for one item, or
+  "return db.query({entity}).all()" for a list) - no manual conversion
+  needed.
 - For PATCH and DELETE endpoints, the path parameter (e.g. "id: int")
-  must be a PLAIN type annotation with no default value and no
-  Path(...) validator - do NOT write "id: int = Path(..., gt=0)". Keep
-  it simple: "id: int". This avoids a Python syntax error where a
-  parameter with a default value comes before one without a default.
 - Output ONLY the Python code, no explanation, no markdown fences.
 """
-
-
-def build_models_py_prompt(architecture: dict) -> str:
-    entity = architecture["entity_name"]
-    fields_desc = _fields_description(architecture["fields"])
-
-    return f"""
-Write a SQLAlchemy models.py for a SQLite {entity} app.
-
-Fields:
-{fields_desc}
-
-Requirements:
-- A {entity} model matching the fields exactly (map "string" to String,
-  "integer" to Integer, "boolean" to Boolean, "date" to Date, "datetime"
-  to DateTime)
-- A SessionLocal / get_db dependency function, and expose "engine" and
-  "Base" at module level (main.py needs to import both)
-- Do NOT define any Pydantic BaseModel classes here - only the
-  SQLAlchemy model, engine, Base, SessionLocal, and get_db. Pydantic
-  schemas belong in main.py, not here.
-- Output ONLY the Python code, no explanation, no markdown fences.
-"""
-
-
-CODER_PROMPT_BUILDERS = {
-    "generated_app/main.py": build_main_py_prompt,
-    "generated_app/models.py": build_models_py_prompt,
-}

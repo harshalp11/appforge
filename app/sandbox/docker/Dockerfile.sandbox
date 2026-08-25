@@ -5,6 +5,10 @@
 
 FROM python:3.11-slim
 
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /generated_app
+
 WORKDIR /generated_app
 
 # Common deps every Session-3-scope generated app needs.
